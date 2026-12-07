@@ -3,11 +3,18 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
     <title>Opiskelijaravintolat</title>
     <link rel="stylesheet" href="style.css" />
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      defer
+    ></script>
+    <script src="main.js" type="module" defer></script>
   </head>
-
   <body>
     <header class="site-header">
       <h1>Opiskelijaravintolat</h1>
@@ -36,11 +43,24 @@
       <div class="content">
         <section>
           <h2>Ravintolat</h2>
+          <p id="status" class="status" hidden></p>
           <ul id="restaurant-list" class="restaurant-list"></ul>
+          <p id="status" class="status" hidden></p>
         </section>
         <div id="map" class="map"></div>
       </div>
     </main>
-    <!-- dialog for login and menu -->
+
+    <dialog id="menu-dialog">
+      <h2 id="menu-title"></h2>
+      <div class="tabs">
+        <button type="button" id="daily-button" class="btn">Päivä</button>
+        <button type="button" id="weekly-button" class="btn btn--outline">
+          Viikko
+        </button>
+      </div>
+      <div id="menu-content"></div>
+      <button type="button" class="btn btn--outline" data-close>Sulje</button>
+    </dialog>
   </body>
 </html>
