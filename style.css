@@ -134,3 +134,7 @@ input {
     height: 600px;
   }
 }
+
+.marker-nearest {
+  filter: hue-rotate(150deg);
+}

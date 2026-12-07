@@ -75,13 +75,24 @@ const render = () => {
       (!citySelect.value || restaurant.city === citySelect.value) &&
       (!companySelect.value || restaurant.company === companySelect.value),
   );
+
+  filtered.sort((a, b) => (b._id === nearestId) - (a._id === nearestId));
   restaurantList.replaceChildren(...filtered.map(createRestaurantItem));
   markerLayer.clearLayers();
   filtered.forEach((restaurant) => {
-    L.marker(getLatLng(restaurant))
-      .bindPopup(restaurant.name)
-      .addTo(markerLayer);
+    const isNearest = restaurant._id === nearestId;
+    const marker = L.marker(getLatLng(restaurant), {
+      icon: new L.Icon.Default({
+        className: isNearest ? "marker-nearest" : "",
+      }),
+      zIndexOffset: isNearest ? 1000 : 0,
+    }).bindPopup(restaurant.name);
+    marker.addTo(markerLayer);
+    if (isNearest) {
+      marker.openPopup();
+    }
   });
+
   if (filtered.length > 0) {
     map.fitBounds(filtered.map(getLatLng), { padding: [30, 30] });
   }
@@ -120,11 +131,7 @@ const openMenu = async (restaurant, view) => {
     } else {
       const days = menu.days.map((day) => {
         const heading = document.createElement("h3");
-        heading.textContent = new Date(day.date).toLocaleDateString("fi-FI", {
-          weekday: "long",
-          day: "numeric",
-          month: "numeric",
-        });
+        heading.textContent = day.date;
         return [heading, createCourseList(day.courses)];
       });
       menuContent.replaceChildren(...days.flat());
@@ -183,6 +190,8 @@ const init = async () => {
       restaurants.map((restaurant) => restaurant.company),
     );
     render();
+    map.setView(getLatLng(nearest), 14);
+    showStatus(`Lähin ravintola: ${nearest.name}`);
   } catch (error) {
     showStatus("Ravintoloiden haku epäonnistui.");
   }
