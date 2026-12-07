@@ -14,6 +14,14 @@ const menuTitle = document.querySelector("#menu-title");
 const menuContent = document.querySelector("#menu-content");
 const dailyButton = document.querySelector("#daily-button");
 const weeklyButton = document.querySelector("#weekly-button");
+const registerButton = document.querySelector("#register-button");
+const registerDialog = document.querySelector("#register-dialog");
+const registerForm = document.querySelector("#register-form");
+const registerError = document.querySelector("#register-error");
+const loginButton = document.querySelector("#login-button");
+const loginDialog = document.querySelector("#login-dialog");
+const loginForm = document.querySelector("#login-form");
+const loginError = document.querySelector("#login-error");
 
 const map = L.map("map").setView([64.5, 26], 5);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {}).addTo(
@@ -162,6 +170,42 @@ const findNearest = () => {
   );
 };
 
+const register = async (username, email, password) => {
+  const response = await fetch(`${API_URL}/users`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, email, password }),
+  });
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.message);
+  }
+  return result;
+};
+
+const updateLoginButton = () => {
+  const loggedIn = Boolean(localStorage.getItem("token"));
+  loginButton.textContent = loggedIn ? "Kirjaudu ulos" : "Kirjaudu";
+  registerButton.hidden = loggedIn;
+};
+
+const login = async (username, password) => {
+  const response = await fetch(`${API_URL}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  const result = await response.json();
+
+  if (!result.token) {
+    throw new Error(result.message);
+  }
+
+  localStorage.setItem("token", result.token);
+  localStorage.setItem("user", JSON.stringify(result.data));
+};
+
 citySelect.addEventListener("change", render);
 companySelect.addEventListener("change", render);
 nearestButton.addEventListener("click", findNearest);
@@ -173,11 +217,61 @@ weeklyButton.addEventListener("click", () =>
 );
 
 document.querySelectorAll("[data-close]").forEach((button) => {
-  button.addEventListener("click", () => menuDialog.close());
+  button.addEventListener("click", () => button.closest("dialog").close());
+});
+
+registerButton.addEventListener("click", () => {
+  registerError.hidden = true;
+  registerDialog.showModal();
+});
+
+registerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const result = await register(
+      registerForm.username.value,
+      registerForm.email.value,
+      registerForm.password.value,
+    );
+    console.log(result);
+    registerForm.reset();
+    registerDialog.close();
+    loginError.hidden = true;
+    loginDialog.showModal();
+  } catch (error) {
+    registerError.textContent =
+      error.message || "Rekisteröityminen epäonnistui.";
+    registerError.hidden = false;
+  }
+});
+
+loginButton.addEventListener("click", () => {
+  if (localStorage.getItem("token")) {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    updateLoginButton();
+  } else {
+    loginError.hidden = true;
+    loginDialog.showModal();
+  }
+});
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    await login(loginForm.username.value, loginForm.password.value);
+    loginForm.reset();
+    loginDialog.close();
+    updateLoginButton();
+  } catch (error) {
+    loginError.textContent =
+      "Kirjautuminen epäonnistui. Tarkista käyttäjätunnus ja salasana.";
+    loginError.hidden = false;
+  }
 });
 
 const init = async () => {
-  showStatus("Ladataan ravintoloita...");
+  updateLoginButton();
   try {
     const data = await fetchJson(`${API_URL}/restaurants`);
     restaurants = Array.isArray(data) ? data : data.restaurants;

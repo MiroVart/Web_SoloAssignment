@@ -138,3 +138,8 @@ input {
 .marker-nearest {
   filter: hue-rotate(150deg);
 }
+
+.site-header div {
+  display: flex;
+  gap: 0.5rem;
+}
